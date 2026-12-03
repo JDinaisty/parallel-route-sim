@@ -1,10 +1,29 @@
-namespace SimuladorEntregas;
+using SimuladorEntregas.Modelo;
+using SimuladorEntregas.Pruebas;
+using SimuladorEntregas.Simuladores;
 
-class Program
+int[] tamanos = { 10_000, 100_000, 1_000_000 };
+const int semilla = 42;
+
+Console.WriteLine($"Núcleos lógicos disponibles: {Environment.ProcessorCount}");
+Console.WriteLine(new string('-', 60));
+
+foreach (int cantidad in tamanos)
 {
-    static void Main()
+    // Preparación de datos fuera de la medición
+    int[][] escenarios = Escenarios.GenerarNumeros(cantidad, semilla);
+    Resultado? resultadoSecuencial = null;
+
+    double medianaMs = Medidor.MedirMediana(() =>
     {
-        Console.WriteLine("Simulador de tiempos de entrega - proyecto base");
-        Console.WriteLine($"Procesadores logicos: {Environment.ProcessorCount}");
-    }
+        resultadoSecuencial = SimuladorSecuencial.Ejecutar(escenarios);
+    });
+
+    Console.WriteLine($"Simulaciones: {cantidad:N0}");
+    Console.WriteLine($"Tiempo promedio de entrega: {resultadoSecuencial!.PromedioMinutos:F2} minutos");
+    Console.WriteLine($"Tiempo mínimo / máximo: {resultadoSecuencial.MinimoSegundos / 60.0:F2} / {resultadoSecuencial.MaximoSegundos / 60.0:F2} minutos");
+    Console.WriteLine($"Entregas hasta 30 minutos: {resultadoSecuencial.EntregasHasta30:N0} ({resultadoSecuencial.PorcentajeHasta30:F2}%)");
+    Console.WriteLine($"Entregas de más de 45 minutos: {resultadoSecuencial.EntregasMasDe45:N0} ({resultadoSecuencial.PorcentajeMasDe45:F2}%)");
+    Console.WriteLine($"Mediana tiempo secuencial: {medianaMs:F4} ms");
+    Console.WriteLine(new string('-', 60));
 }
