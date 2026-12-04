@@ -15,6 +15,7 @@ public static class SimuladorParalelo
             0,
             condiciones.Length,
 
+
             () => Resultado.Vacio(),
 
             (i, estado, local) =>
