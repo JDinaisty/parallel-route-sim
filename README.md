@@ -33,5 +33,20 @@ Se debe ejecutar en modo Release para que los tiempos sean representativos.
 
 ## Equipo de pruebas
 
-- Procesador: (completar)
-- Núcleos lógicos: (completar)
+- Procesador: Intel Core i5-8265U (1.60 GHz)
+- Núcleos físicos: 4
+- Núcleos lógicos: 8
+- Memoria RAM: 16 GB
+- Sistema operativo: Windows 11 Pro (10.0.26300)
+- .NET: 9.0
+
+## Medición
+
+- Una corrida de calentamiento por versión y tamaño.
+- Cinco corridas cronometradas por versión y tamaño.
+- Se reporta la mediana y el speedup (tiempo secuencial / tiempo paralelo).
+- Solo se mide el procesamiento: la generación de escenarios y la impresión quedan fuera.
+
+## Video de respaldo
+
+- Pendiente.
