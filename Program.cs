@@ -41,7 +41,7 @@ foreach (int cantidad in tamanos)
     Console.WriteLine($"Entregas hasta 30 minutos: {resultadoParalelo.EntregasHasta30:N0} ({resultadoParalelo.PorcentajeHasta30:F2}%)");
     Console.WriteLine($"Entregas de más de 45 minutos: {resultadoParalelo.EntregasMasDe45:N0} ({resultadoParalelo.PorcentajeMasDe45:F2}%)");
     Console.WriteLine($"Mediana tiempo paralelo: {medianaParaleloMs:F4} ms");
-    Console.WriteLine(new string('-', 60));
+    
 
 
     bool coinciden = Validador.Comparar(resultadoSecuencial, resultadoParalelo, out string mensaje);
@@ -50,4 +50,6 @@ foreach (int cantidad in tamanos)
     Console.WriteLine();
     Console.WriteLine($"Validación secuencial vs paralelo: {(coinciden ? "Coinciden" : "NO coinciden (" + mensaje + ")")}");
     Console.WriteLine($"Speedup: {speedup:F2} veces");
+    Console.WriteLine(new string('-', 60));
+    Console.WriteLine();
 }
