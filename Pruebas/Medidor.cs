@@ -72,4 +72,21 @@ public static class Medidor
 
         return tiempoSecuencialMs / tiempoParaleloMs;
     }
+
+    public static double Eficiencia(
+        double speedup,
+        int nucleos)
+    {
+        if (speedup < 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(speedup),
+                "El speedup no puede ser negativo.");
+
+        if (nucleos <= 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(nucleos),
+                "La cantidad de núcleos debe ser mayor que cero.");
+
+        return speedup / nucleos;
+    }
 }

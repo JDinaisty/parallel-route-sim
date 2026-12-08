@@ -1,13 +1,13 @@
-
 using SimuladorEntregas.Modelo;
 using SimuladorEntregas.Pruebas;
 using SimuladorEntregas.Simuladores;
 
 int[] tamanos = { 10_000, 100_000, 1_000_000 };
 const int semilla = 42;
+int nucleos = Environment.ProcessorCount;
 
 Console.WriteLine("SIMULADOR DE TIEMPOS DE ENTREGA");
-Console.WriteLine($"Núcleos lógicos disponibles: {Environment.ProcessorCount}");
+Console.WriteLine($"Núcleos lógicos disponibles: {nucleos}");
 Console.WriteLine(new string('=', 65));
 
 foreach (int cantidad in tamanos)
@@ -56,11 +56,14 @@ foreach (int cantidad in tamanos)
         medicionSecuencial.MedianaMs,
         medicionParalela.MedianaMs);
 
+    double eficiencia = Medidor.Eficiencia(speedup, nucleos);
+
     Console.WriteLine();
     Console.WriteLine("COMPARACIÓN DE RENDIMIENTO");
     Console.WriteLine($"Mediana secuencial: {medicionSecuencial.MedianaMs:F4} ms");
     Console.WriteLine($"Mediana paralela:   {medicionParalela.MedianaMs:F4} ms");
     Console.WriteLine($"Speedup: {speedup:F2} veces");
+    Console.WriteLine($"Eficiencia: {eficiencia:F4} ({eficiencia * 100:F2}%)");
 
     if (speedup > 1)
         Console.WriteLine("La versión paralela fue más rápida.");
