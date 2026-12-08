@@ -1,16 +1,34 @@
+
 using System.Diagnostics;
 
 namespace SimuladorEntregas.Pruebas;
 
+public sealed class ResultadoMedicion
+{
+    public double[] TiemposMs { get; }
+    public double MedianaMs { get; }
+
+    public ResultadoMedicion(double[] tiemposMs, double medianaMs)
+    {
+        TiemposMs = tiemposMs;
+        MedianaMs = medianaMs;
+    }
+}
+
 public static class Medidor
 {
-    public static double[] MedirTiempos(Action accion, int repeticiones = 5)
+    public static ResultadoMedicion Medir(
+        Action accion,
+        int repeticiones = 5)
     {
         ArgumentNullException.ThrowIfNull(accion);
 
-        if (repeticiones <= 0)
-            throw new ArgumentOutOfRangeException(nameof(repeticiones), "Debe haber al menos una repetición.");
+        if (repeticiones < 5)
+            throw new ArgumentOutOfRangeException(
+                nameof(repeticiones),
+                "Se requieren al menos cinco mediciones.");
 
+        // Calentamiento: no se incluye en los tiempos registrados.
         accion();
 
         var tiemposMs = new double[repeticiones];
@@ -19,38 +37,38 @@ public static class Medidor
         for (int i = 0; i < repeticiones; i++)
         {
             sw.Restart();
+
             accion();
+
             sw.Stop();
+
             tiemposMs[i] = sw.Elapsed.TotalMilliseconds;
         }
 
-        return tiemposMs;
+        // Se ordenan las mediciones para obtener la mediana.
+        Array.Sort(tiemposMs);
+
+        int mitad = repeticiones / 2;
+
+        double mediana = repeticiones % 2 == 1
+            ? tiemposMs[mitad]
+            : (tiemposMs[mitad - 1] + tiemposMs[mitad]) / 2.0;
+
+        return new ResultadoMedicion(tiemposMs, mediana);
     }
 
-    public static double Mediana(IReadOnlyList<double> tiempos)
+    public static double Speedup(
+        double tiempoSecuencialMs,
+        double tiempoParaleloMs)
     {
-        ArgumentNullException.ThrowIfNull(tiempos);
+        if (tiempoSecuencialMs < 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(tiempoSecuencialMs));
 
-        if (tiempos.Count == 0)
-            throw new ArgumentException("Debe haber al menos un tiempo.", nameof(tiempos));
-
-        var ordenados = tiempos.ToArray();
-        Array.Sort(ordenados);
-
-        int mitad = ordenados.Length / 2;
-        if (ordenados.Length % 2 == 1)
-            return ordenados[mitad];
-
-        return (ordenados[mitad - 1] + ordenados[mitad]) / 2.0;
-    }
-
-    public static double MedirMediana(Action accion, int repeticiones = 5)
-        => Mediana(MedirTiempos(accion, repeticiones));
-
-    public static double Speedup(double tiempoSecuencialMs, double tiempoParaleloMs)
-    {
         if (tiempoParaleloMs <= 0)
-            throw new ArgumentOutOfRangeException(nameof(tiempoParaleloMs), "El tiempo paralelo debe ser mayor que cero.");
+            throw new ArgumentOutOfRangeException(
+                nameof(tiempoParaleloMs),
+                "El tiempo paralelo debe ser mayor que cero.");
 
         return tiempoSecuencialMs / tiempoParaleloMs;
     }
