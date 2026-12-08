@@ -1,3 +1,4 @@
+
 using SimuladorEntregas.Modelo;
 using SimuladorEntregas.Pruebas;
 using SimuladorEntregas.Simuladores;
@@ -5,60 +6,104 @@ using SimuladorEntregas.Simuladores;
 int[] tamanos = { 10_000, 100_000, 1_000_000 };
 const int semilla = 42;
 
+Console.WriteLine("SIMULADOR DE TIEMPOS DE ENTREGA");
 Console.WriteLine($"Núcleos lógicos disponibles: {Environment.ProcessorCount}");
-Console.WriteLine(new string('-', 60));
+Console.WriteLine(new string('=', 65));
 
 foreach (int cantidad in tamanos)
 {
+    Console.WriteLine($"SIMULACIONES: {cantidad:N0}");
+    Console.WriteLine(new string('-', 65));
+
+    // Los escenarios se generan antes de iniciar las mediciones.
     int[][] escenarios = Escenarios.GenerarNumeros(cantidad, semilla);
+
+    // Medición de la versión secuencial.
     Resultado? resultadoSecuencial = null;
 
-    double[] tiemposSecuenciales = Medidor.MedirTiempos(() =>
+    ResultadoMedicion medicionSecuencial = Medidor.Medir(() =>
     {
         resultadoSecuencial = SimuladorSecuencial.Ejecutar(escenarios);
     });
 
-    double medianaMs = Medidor.Mediana(tiemposSecuenciales);
-
-    Console.WriteLine($"Simulaciones: {cantidad:N0}");
-    Console.WriteLine("Versión secuencial");
-    Console.WriteLine($"Tiempos (ms): {string.Join(" | ", tiemposSecuenciales.Select(t => t.ToString("F4")))}");
-    Console.WriteLine($"Cantidad de entregas: {resultadoSecuencial!.CantidadEntregas:N0}");
-    Console.WriteLine($"Suma de segundos: {resultadoSecuencial.SumaSegundos:N0}");
-    Console.WriteLine($"Tiempo mínimo: {resultadoSecuencial.MinimoSegundos:N0} s ({resultadoSecuencial.MinimoSegundos / 60.0:F2} min)");
-    Console.WriteLine($"Tiempo máximo: {resultadoSecuencial.MaximoSegundos:N0} s ({resultadoSecuencial.MaximoSegundos / 60.0:F2} min)");
-    Console.WriteLine($"Tiempo promedio de entrega: {resultadoSecuencial.PromedioMinutos:F2} minutos");
-    Console.WriteLine($"Entregas hasta 30 minutos: {resultadoSecuencial.EntregasHasta30:N0} ({resultadoSecuencial.PorcentajeHasta30:F2}%)");
-    Console.WriteLine($"Entregas de más de 45 minutos: {resultadoSecuencial.EntregasMasDe45:N0} ({resultadoSecuencial.PorcentajeMasDe45:F2}%)");
-    Console.WriteLine($"Mediana tiempo secuencial: {medianaMs:F4} ms");
-    Console.WriteLine();
-
+    // Medición de la versión paralela.
     Resultado? resultadoParalelo = null;
 
-    double[] tiemposParalelos = Medidor.MedirTiempos(() =>
+    ResultadoMedicion medicionParalela = Medidor.Medir(() =>
     {
         resultadoParalelo = SimuladorParalelo.Ejecutar(escenarios);
     });
 
-    double medianaParaleloMs = Medidor.Mediana(tiemposParalelos);
+    // Resultados de ambas versiones
+    MostrarResultados("VERSIÓN SECUENCIAL", resultadoSecuencial!);
+    MostrarMediciones("Mediciones secuenciales", medicionSecuencial);
 
-    Console.WriteLine("Versión paralela");
-    Console.WriteLine($"Tiempos (ms): {string.Join(" | ", tiemposParalelos.Select(t => t.ToString("F4")))}");
-    Console.WriteLine($"Cantidad de entregas: {resultadoParalelo!.CantidadEntregas:N0}");
-    Console.WriteLine($"Suma de segundos: {resultadoParalelo.SumaSegundos:N0}");
-    Console.WriteLine($"Tiempo mínimo: {resultadoParalelo.MinimoSegundos:N0} s ({resultadoParalelo.MinimoSegundos / 60.0:F2} min)");
-    Console.WriteLine($"Tiempo máximo: {resultadoParalelo.MaximoSegundos:N0} s ({resultadoParalelo.MaximoSegundos / 60.0:F2} min)");
-    Console.WriteLine($"Tiempo promedio de entrega: {resultadoParalelo.PromedioMinutos:F2} minutos");
-    Console.WriteLine($"Entregas hasta 30 minutos: {resultadoParalelo.EntregasHasta30:N0} ({resultadoParalelo.PorcentajeHasta30:F2}%)");
-    Console.WriteLine($"Entregas de más de 45 minutos: {resultadoParalelo.EntregasMasDe45:N0} ({resultadoParalelo.PorcentajeMasDe45:F2}%)");
-    Console.WriteLine($"Mediana tiempo paralelo: {medianaParaleloMs:F4} ms");
+    MostrarResultados("VERSIÓN PARALELA", resultadoParalelo!);
+    MostrarMediciones("Mediciones paralelas", medicionParalela);
 
-    bool coinciden = Validador.Comparar(resultadoSecuencial, resultadoParalelo, out string mensaje);
-    double speedup = Medidor.Speedup(medianaMs, medianaParaleloMs);
+    // Validación
+    bool coinciden = Validador.Comparar(
+        resultadoSecuencial!,
+        resultadoParalelo!,
+        out string mensaje);
+
+    Console.WriteLine("VALIDACIÓN");
+    Console.WriteLine(mensaje);
+    Console.WriteLine($"Resultado: {(coinciden ? "CORRECTO" : "ERROR")}");
+
+    // Comparación de rendimiento
+    double speedup = Medidor.Speedup(
+        medicionSecuencial.MedianaMs,
+        medicionParalela.MedianaMs);
 
     Console.WriteLine();
-    Console.WriteLine($"Validación secuencial vs paralelo: {(coinciden ? "Coinciden" : "NO coinciden (" + mensaje + ")")}");
+    Console.WriteLine("COMPARACIÓN DE RENDIMIENTO");
+    Console.WriteLine($"Mediana secuencial: {medicionSecuencial.MedianaMs:F4} ms");
+    Console.WriteLine($"Mediana paralela:   {medicionParalela.MedianaMs:F4} ms");
     Console.WriteLine($"Speedup: {speedup:F2} veces");
-    Console.WriteLine(new string('-', 60));
+
+    if (speedup > 1)
+        Console.WriteLine("La versión paralela fue más rápida.");
+    else if (speedup < 1)
+        Console.WriteLine("La versión secuencial fue más rápida.");
+    else
+        Console.WriteLine("Ambas versiones tuvieron el mismo rendimiento.");
+
     Console.WriteLine();
+    Console.WriteLine(new string('=', 65));
+    Console.WriteLine();
+}
+
+static void MostrarResultados(string titulo, Resultado resultado)
+{
+    Console.WriteLine();
+    Console.WriteLine(titulo);
+
+    Console.WriteLine($"Cantidad de entregas: {resultado.CantidadEntregas:N0}");
+    Console.WriteLine($"Suma total de segundos: {resultado.SumaSegundos:N0}");
+    Console.WriteLine($"Tiempo mínimo: {resultado.MinimoSegundos / 60.0:F2} minutos");
+    Console.WriteLine($"Tiempo máximo: {resultado.MaximoSegundos / 60.0:F2} minutos");
+    Console.WriteLine($"Tiempo promedio: {resultado.PromedioMinutos:F2} minutos");
+
+    Console.WriteLine(
+        $"Entregas hasta 30 minutos: {resultado.EntregasHasta30:N0} " +
+        $"({resultado.PorcentajeHasta30:F2}%)");
+
+    Console.WriteLine(
+        $"Entregas de más de 45 minutos: {resultado.EntregasMasDe45:N0} " +
+        $"({resultado.PorcentajeMasDe45:F2}%)");
+}
+
+static void MostrarMediciones(string titulo, ResultadoMedicion medicion)
+{
+    Console.WriteLine();
+    Console.WriteLine(titulo);
+
+    for (int i = 0; i < medicion.TiemposMs.Length; i++)
+    {
+        Console.WriteLine(
+            $"Ejecución {i + 1}: {medicion.TiemposMs[i]:F4} ms");
+    }
+
+    Console.WriteLine($"Mediana: {medicion.MedianaMs:F4} ms");
 }
