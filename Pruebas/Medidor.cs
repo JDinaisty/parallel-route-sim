@@ -28,7 +28,7 @@ public static class Medidor
                 nameof(repeticiones),
                 "Se requieren al menos cinco mediciones.");
 
-        // Calentamiento: no se incluye en los tiempos registrados.
+        // Calentamiento: no se incluye en los tiempos registrados
         accion();
 
         var tiemposMs = new double[repeticiones];
@@ -45,7 +45,7 @@ public static class Medidor
             tiemposMs[i] = sw.Elapsed.TotalMilliseconds;
         }
 
-        // Se ordenan las mediciones para obtener la mediana.
+        // Se ordenan las mediciones para obtener la mediana
         Array.Sort(tiemposMs);
 
         int mitad = repeticiones / 2;
